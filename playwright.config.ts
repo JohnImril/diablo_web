@@ -10,6 +10,7 @@ export default defineConfig({
 	retries: 0,
 	use: {
 		browserName: "chromium",
+		headless: true,
 		baseURL: "http://127.0.0.1:4173/diablo_web/",
 		viewport: { width: 960, height: 720 },
 		trace: "retain-on-failure",

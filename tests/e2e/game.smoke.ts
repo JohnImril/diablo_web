@@ -44,6 +44,18 @@ test("demo starts and the hero walks in Tristram", async ({ page }, testInfo) =>
 		if (message.type() === "error") errors.push(message.text());
 	});
 	await page.addInitScript(() => {
+		// Gameplay checks must never capture the user's desktop input, even when
+		// headless Chromium reports screen dimensions equal to the viewport.
+		Object.defineProperty(Element.prototype, "requestPointerLock", {
+			value: () => Promise.reject(new DOMException("Disabled in smoke tests", "NotAllowedError")),
+			configurable: false,
+			writable: false,
+		});
+		Object.defineProperty(Element.prototype, "requestFullscreen", {
+			value: () => Promise.reject(new DOMException("Disabled in smoke tests", "NotAllowedError")),
+			configurable: false,
+			writable: false,
+		});
 		window.smoke = { keyboard: false, town: false, frames: 0, errors: [] };
 		const NativeWorker = window.Worker;
 		window.Worker = class extends NativeWorker {
@@ -87,6 +99,8 @@ test("demo starts and the hero walks in Tristram", async ({ page }, testInfo) =>
 	await expect.poll(async () => roofShift(before, await pixels(page)), { timeout: 10_000 }).not.toBeNull();
 	await testInfo.attach("after-walking", { body: await page.screenshot(), contentType: "image/png" });
 	await expect(page.locator(".app--started")).toBeVisible();
+	expect(await page.evaluate(() => document.pointerLockElement)).toBeNull();
+	expect(await page.evaluate(() => document.fullscreenElement)).toBeNull();
 	expect(await page.evaluate(() => window.smoke.errors)).toEqual([]);
 	expect(errors).toEqual([]);
 });
