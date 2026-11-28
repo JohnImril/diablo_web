@@ -85,6 +85,9 @@ npm run lint
 npm test
 ```
 
+For a manual browser check of game startup and hero movement, run `npm run test:smoke`.
+See [smoke test setup and diagnostics](./docs/SMOKE_TEST.md).
+
 ### Production Build
 
 Build the client and preview the result locally:
