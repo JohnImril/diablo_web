@@ -1,13 +1,14 @@
 {
 	"name": "diablo_web",
 	"private": true,
-	"version": "1.6.16",
+	"version": "1.6.17",
 	"type": "module",
 	"scripts": {
 		"dev": "vite",
 		"build": "tsc -b && vite build",
 		"lint": "oxlint .",
 		"test": "vitest run",
+		"test:smoke": "npm run build && playwright test",
 		"preview": "vite preview"
 	},
 	"dependencies": {
@@ -19,6 +20,7 @@
 		"vite-plugin-wasm": "^3.6.0"
 	},
 	"devDependencies": {
+		"@playwright/test": "^1.65.1",
 		"@rolldown/plugin-babel": "^0.3.2",
 		"@types/node": "^26.6.11",
 		"@types/react": "^19.3.3",
