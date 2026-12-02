@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { StorageOwnershipConflictError, withStorageOwnership } from "./storageOwnership";
+import { StorageOwnershipConflictError, WebLocksUnavailableError, withStorageOwnership } from "./storageOwnership";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -56,10 +56,13 @@ describe("storage ownership", () => {
 		).rejects.toThrow("unavailable");
 		expect(await withStorageOwnership(async () => "recovered")).toBe("recovered");
 	});
-	it("fails closed when reliable cross-tab locking is unavailable", async () => {
+	it.each([true, false])("explains missing Web Locks before opening saves (secure: %s)", async (secure) => {
 		vi.stubGlobal("navigator", {});
+		vi.stubGlobal("isSecureContext", secure);
 		const initialize = vi.fn(async () => "unsafe");
-		await expect(withStorageOwnership(initialize)).rejects.toThrow("Web Locks");
+		const result = withStorageOwnership(initialize);
+		await expect(result).rejects.toBeInstanceOf(WebLocksUnavailableError);
+		await expect(result).rejects.toThrow(secure ? "browser profile" : "HTTPS");
 		expect(initialize).not.toHaveBeenCalled();
 	});
 	it("preserves API failures instead of misclassifying them as ownership conflicts", async () => {
