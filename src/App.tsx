@@ -2,7 +2,7 @@ import { useState, useRef, useCallback, useEffect, useReducer, useMemo, type CSS
 import cn from "classnames";
 
 import UpdateNotice from "./app/ui/UpdateNotice";
-import StorageOwnershipConflict from "./app/ui/StorageOwnershipConflict";
+import StorageAccessNotice from "./app/ui/StorageAccessNotice";
 import { useAppUpdates } from "./app/uiHooks/useAppUpdates";
 import SaveList from "./components/SaveList/SaveList";
 import CompressMpq from "./app/ui/CompressMpq";
@@ -11,7 +11,12 @@ import LoadingComponent from "./components/LoadingComponent/LoadingComponent";
 import StartScreen from "./components/StartScreen/StartScreen";
 import TouchControls from "./components/TouchControls/TouchControls";
 import VirtualKeyboard from "./components/VirtualKeyboard/VirtualKeyboard";
-import { createGameRuntime, isRuntimeSessionCancelledError, StorageOwnershipConflictError } from "./app/runtime";
+import {
+	createGameRuntime,
+	isRuntimeSessionCancelledError,
+	StorageOwnershipConflictError,
+	WebLocksUnavailableError,
+} from "./app/runtime";
 import { transition } from "./app/runtime/lifecycleMachine";
 import type { LifecycleState } from "./app/runtime/runtimeState";
 import { useErrorHandling } from "./app/uiHooks/useErrorHandling";
@@ -38,7 +43,9 @@ const App = () => {
 	const [keyboardStyle, setKeyboardStyle] = useState<CSSProperties | null>(null);
 	const [currentSaveName, setCurrentSaveName] = useState<string | undefined>(undefined);
 	const [hasSpawn, setHasSpawn] = useState<boolean | undefined>(undefined);
-	const [storageConflict, setStorageConflict] = useState<StorageOwnershipConflictError | null>(null);
+	const [storageError, setStorageError] = useState<StorageOwnershipConflictError | WebLocksUnavailableError | null>(
+		null
+	);
 	const [saveNames, setSaveNames] = useState<false | Record<string, IPlayerInfo | null>>(false);
 	const [, dispatchLifecycle] = useReducer(transition, "idle" as LifecycleState);
 
@@ -68,7 +75,7 @@ const App = () => {
 		status: updateStatus,
 		updating,
 		available: updateAvailable,
-	} = useAppUpdates(started || loading || importingSave || compress || showSaves, !!error || !!storageConflict);
+	} = useAppUpdates(started || loading || importingSave || compress || showSaves, !!error || !!storageError);
 	const runtime = useMemo(() => createGameRuntime(), []);
 	const errorContextRef = useRef<Record<string, unknown>>({ operation: "Application" });
 	useEffect(() => {
@@ -189,8 +196,11 @@ const App = () => {
 			},
 			(error) => {
 				if (cancelled) return;
-				if (error instanceof StorageOwnershipConflictError) setStorageConflict(error);
-				else onError(error, undefined, undefined, undefined, { operation: "Opening save storage" });
+				if (error instanceof StorageOwnershipConflictError || error instanceof WebLocksUnavailableError) {
+					setStorageError(error);
+				} else {
+					onError(error, undefined, undefined, undefined, { operation: "Opening save storage" });
+				}
 			}
 		);
 		return () => {
@@ -200,7 +210,7 @@ const App = () => {
 
 	const start = useCallback(
 		async (file: File | null = null) => {
-			if (storageConflict || hasSpawn === undefined) return;
+			if (storageError || hasSpawn === undefined) return;
 			if (
 				["available", "applying", "saving"].includes(appUpdates.getSnapshot()) &&
 				!started &&
@@ -298,19 +308,19 @@ const App = () => {
 				}
 			);
 		},
-		[started, compress, showSaves, storageConflict, hasSpawn, handleError, runtime, runUiCleanup, stopAndCleanup]
+		[started, compress, showSaves, storageError, hasSpawn, handleError, runtime, runUiCleanup, stopAndCleanup]
 	);
 
 	const onDrop = useCallback(
 		(file: File) => {
-			if (updating || error || storageConflict || hasSpawn === undefined) return;
+			if (updating || error || storageError || hasSpawn === undefined) return;
 			if (compress) {
 				setCompressFile(file);
 			} else {
 				start(file);
 			}
 		},
-		[compress, start, updating, error, storageConflict, hasSpawn]
+		[compress, start, updating, error, storageError, hasSpawn]
 	);
 
 	const { dropping } = useFileDrop(runtime, onDrop);
@@ -377,8 +387,14 @@ const App = () => {
 					/>
 				)}
 
-				{storageConflict && (
-					<StorageOwnershipConflict
+				{storageError && (
+					<StorageAccessNotice
+						title={
+							storageError instanceof StorageOwnershipConflictError
+								? "Game already open"
+								: "Save storage unavailable"
+						}
+						message={storageError.message}
 						onRetry={async () => {
 							// Rejected storage promises are cached for the document. A reload
 							// retries without creating a second snapshot in this runtime.
@@ -407,7 +423,7 @@ const App = () => {
 
 				{loading && !started && !error && <LoadingComponent title="Loading..." progress={progress} />}
 
-				{!started && !compress && !loading && !error && !storageConflict && !showSaves && (
+				{!started && !compress && !loading && !error && !storageError && !showSaves && (
 					<StartScreen
 						hasSpawn={hasSpawn}
 						disabled={updating || hasSpawn === undefined}

@@ -1,7 +1,13 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import "./StorageOwnershipConflict.css";
+import "./StorageAccessNotice.css";
 
-export default function StorageOwnershipConflict({ onRetry }: { onRetry: () => Promise<void> }) {
+type Props = {
+	title: string;
+	message: string;
+	onRetry: () => Promise<void>;
+};
+
+export default function StorageAccessNotice({ title, message, onRetry }: Props) {
 	const [retrying, setRetrying] = useState(false);
 	const [retryError, setRetryError] = useState(false);
 	const dialogRef = useRef<HTMLDialogElement>(null);
@@ -13,10 +19,12 @@ export default function StorageOwnershipConflict({ onRetry }: { onRetry: () => P
 		const dialog = dialogRef.current;
 		if (!dialog) return;
 		mounted.current = true;
-		dialog.showModal();
+		// Some browsers missing Web Locks also predate native modal dialogs.
+		if (typeof dialog.showModal === "function") dialog.showModal();
+		else dialog.setAttribute("open", "");
 		return () => {
 			mounted.current = false;
-			dialog.close();
+			dialog.close?.();
 		};
 	}, []);
 	useLayoutEffect(() => {
@@ -25,11 +33,11 @@ export default function StorageOwnershipConflict({ onRetry }: { onRetry: () => P
 	return (
 		<dialog
 			ref={dialogRef}
-			className="storage-conflict"
+			className="storage-notice"
 			role="alertdialog"
 			aria-modal="true"
-			aria-labelledby="storage-conflict-title"
-			aria-describedby="storage-conflict-description"
+			aria-labelledby="storage-notice-title"
+			aria-describedby="storage-notice-description"
 			onCancel={(event) => event.preventDefault()}
 			onKeyDown={(event) => {
 				// There is only one action. Native modality isolates the background;
@@ -41,13 +49,10 @@ export default function StorageOwnershipConflict({ onRetry }: { onRetry: () => P
 			}}
 		>
 			<div className="d1-panel">
-				<h1 ref={titleRef} tabIndex={-1} id="storage-conflict-title">
-					Game already open
+				<h1 ref={titleRef} tabIndex={-1} id="storage-notice-title">
+					{title}
 				</h1>
-				<p id="storage-conflict-description">
-					Another game page is using your saves. Close other Diablo Web tabs or windows, including the
-					installed app, then try again.
-				</p>
+				<p id="storage-notice-description">{message}</p>
 				<p>
 					This page has not loaded or changed your saves. Try Again reloads this page to check access again.
 				</p>

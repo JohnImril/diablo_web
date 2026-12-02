@@ -1,4 +1,4 @@
-.storage-conflict {
+.storage-notice {
 	position: fixed;
 	inset: 0;
 	width: 100%;
@@ -12,23 +12,23 @@
 	pointer-events: auto;
 	overflow-y: auto;
 }
-.storage-conflict[open] {
+.storage-notice[open] {
 	display: grid;
 	place-items: safe center;
 }
-.storage-conflict::backdrop {
+.storage-notice::backdrop {
 	background: #101217;
 }
-.storage-conflict .d1-panel {
+.storage-notice .d1-panel {
 	width: min(100%, 480px);
 	padding: 24px;
 	text-align: center;
 }
-.storage-conflict h1 {
+.storage-notice h1 {
 	font-size: 26px;
 	color: var(--d1-gold-bright);
 }
-.storage-conflict p {
+.storage-notice p {
 	margin: 16px 0;
 	font:
 		15px/1.6 Arial,
