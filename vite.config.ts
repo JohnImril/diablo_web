@@ -3,7 +3,6 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import babel from "@rolldown/plugin-babel";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
-import wasm from "vite-plugin-wasm";
 import { VitePWA } from "vite-plugin-pwa";
 import pkg from "./package.json" with { type: "json" };
 
@@ -35,7 +34,6 @@ export default defineConfig({
 	plugins: [
 		react(),
 		babel(reactCompilerOptions),
-		wasm(),
 		VitePWA({
 			base: BASE,
 			scope: BASE,
