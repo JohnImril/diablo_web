@@ -29,7 +29,7 @@
 		"oxlint": "^1.99.0",
 		"prettier": "^3.10.3",
 		"typescript": "^7.1.2",
-		"vite": "^8.4.5",
+		"vite": "^8.4.6",
 		"vite-plugin-pwa": "^2.0.0",
 		"vitest": "^5.1.2"
 	}
