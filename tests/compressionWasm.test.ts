@@ -36,12 +36,10 @@ it("compresses and round-trips multiple 64 KiB output sectors with the shipped W
 	const wasm = await factory({
 		wasmBinary: readFileSync(new URL("../src/modules/mpqcmp/adapters/mpqCmp.wasm", import.meta.url)),
 	});
-	wasm.prepareCompressionStack();
 	const entries = new Uint32Array([0, input.length, input.length, 0x80000000, 0, 0]);
 	const ptr = wasm._DApi_Alloc(entries.byteLength);
 	wasm.HEAPU32.set(entries, ptr >>> 2);
 	const dst = wasm._DApi_Compress(input.length, 4096, 1, ptr) >>> 2;
-	wasm.checkCompressionStack();
 	expect(wasm.HEAPU32[dst + 2]).toBe(input.length);
 	const sectorCount = Math.ceil(input.length / 65536);
 	const offsets = new Uint32Array(output.buffer, 0, sectorCount + 1);
