@@ -62,7 +62,6 @@ async function run({ binary, mpq, input, offset, blockSize }: IWorkerMessageData
 
 	input_file = new Uint8Array(mpq);
 	input_offset = offset;
-	wasm.prepareCompressionStack();
 
 	const count = input.length / 6;
 	const ptr = wasm._DApi_Alloc(input.byteLength);
@@ -70,7 +69,6 @@ async function run({ binary, mpq, input, offset, blockSize }: IWorkerMessageData
 
 	stage = "Compressing MPQ entries";
 	const dst = wasm._DApi_Compress(offset + input_file.length, blockSize, count, ptr) >> 2;
-	wasm.checkCompressionStack();
 	if (!output_file) throw new Error("Compression WASM did not produce output");
 	const blocks = wasm.HEAPU32.slice(dst, dst + count * 4);
 	stage = "Validating compressed sectors";
@@ -120,8 +118,6 @@ interface IDApi {
 }
 
 interface MpqWasmApi {
-	prepareCompressionStack(): void;
-	checkCompressionStack(): void;
 	_DApi_Alloc(size: number): number;
 	_DApi_Compress(size: number, blockSize: number, count: number, input: number): number;
 	HEAPU32: Uint32Array;
